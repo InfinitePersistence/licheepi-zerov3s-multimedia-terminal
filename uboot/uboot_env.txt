@@ -1,0 +1,2 @@
+bootargs=console=tty0 console=ttyS0,115200 root=/dev/mmcblk0p2 rootwait rw loglevel=1 vt.global_cursor_default=0 fbcon=logo-count:1
+bootcmd=fatload mmc 0:1 0x41000000 uImage; fatload mmc 0:1 0x41C00000 sun8i-v3s-licheepi-zero.dtb; bootm 0x41000000 - 0x41C00000
