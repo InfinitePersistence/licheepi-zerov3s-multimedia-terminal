@@ -1,0 +1,46 @@
+<RCC>
+  <qresource prefix="/background">
+    <file alias="picture/main_bg.png">picture/main_bg.png</file>
+    <file alias="picture/music_bg.png">picture/music_bg.png</file>
+    <file alias="picture/video_bg.png">picture/video_bg.png</file>
+    <file alias="picture/camera_bg.png">picture/camera_bg.png</file>
+    <file alias="picture/picture_bg.png">picture/picture_bg.png</file>
+  </qresource>
+
+  <qresource prefix="/icons">
+    <file alias="picture/music.png">picture/music.png</file>
+    <file alias="picture/video.png">picture/video.png</file>
+    <file alias="picture/camera.png">picture/camera.png</file>
+    <file alias="picture/picture.png">picture/picture.png</file>
+    <file alias="picture/capture.png">picture/capture.png</file>
+    <file alias="picture/record.png">picture/record.png</file>
+    <file alias="picture/gallery.png">picture/gallery.png</file>
+    <file alias="picture/audio_on.png">picture/audio_on.png</file>
+    <file alias="picture/audio_off.png">picture/audio_off.png</file>
+    <file alias="picture/camera_on.png">picture/camera_on.png</file>
+    <file alias="picture/warning.png">picture/warning.png</file>
+    <file alias="picture/ok.png">picture/ok.png</file>
+  </qresource>
+
+  <qresource prefix="/start">
+    <file alias="picture/start.png">picture/start.png</file>
+  </qresource>
+  <qresource prefix="/stop">
+    <file alias="picture/stop.png">picture/stop.png</file>
+  </qresource>
+  <qresource prefix="/pause">
+    <file alias="picture/pause.png">picture/pause.png</file>
+  </qresource>
+  <qresource prefix="/next">
+    <file alias="picture/next.png">picture/next.png</file>
+  </qresource>
+  <qresource prefix="/prev">
+    <file alias="picture/prev.png">picture/prev.png</file>
+  </qresource>
+  <qresource prefix="/back">
+    <file alias="picture/back.png">picture/back.png</file>
+  </qresource>
+  <qresource prefix="/home">
+    <file alias="picture/home.png">picture/home.png</file>
+  </qresource>
+</RCC>

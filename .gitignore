@@ -1,0 +1,41 @@
+# Runtime/cache files
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# Local backup archives
+backups/
+*.zip
+*.img
+
+# Large media assets kept outside Git
+music/**/*.mp3
+music/**/*.wav
+music/**/*.flac
+music/**/*.aac
+music/**/*.ogg
+music/**/*.m4a
+video/
+*.mp4
+*.avi
+*.mkv
+*.mov
+
+# Runtime captures generated on the board
+v3s_py_project/images/*
+!v3s_py_project/images/README_放图片文件到这里.txt
+v3s_py_project/music/*
+!v3s_py_project/music/README_放音乐文件到这里.txt
+v3s_py_project/video/*
+!v3s_py_project/video/README_放视频文件到这里.txt
+v3s_py_project/covers/*
+!v3s_py_project/covers/init_cover.jpg
+
+# Keep source artwork and prepared cover helper files
+!music/cover/
+!music/cover/**
+music/cover/*.png
+music/cover/*.jpg
+!music/cover/ready/
+!music/cover/ready/**
+!music/cover/prepare_covers.sh

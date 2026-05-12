@@ -1,0 +1,129 @@
+#!/bin/sh
+
+APP_NAME="v3s-ui"
+APP_DIR="/root/v3s_py_project"
+PYTHON_BIN="/usr/bin/python3"
+MAIN_FILE="$APP_DIR/main.py"
+PID_FILE="/var/run/$APP_NAME.pid"
+LOG_FILE="/tmp/$APP_NAME.log"
+
+export HOME="/root"
+export USER="root"
+export PATH="/usr/bin:/usr/sbin:/bin:/sbin"
+export PYTHONPATH="$APP_DIR${PYTHONPATH:+:$PYTHONPATH}"
+export QT_QPA_PLATFORM="${QT_QPA_PLATFORM:-linuxfb:fb=/dev/fb0}"
+export QT_QPA_FONTDIR="${QT_QPA_FONTDIR:-$APP_DIR/fonts}"
+export QT_QPA_PLATFORM_PLUGIN_PATH="${QT_QPA_PLATFORM_PLUGIN_PATH:-/usr/lib/qt/plugins/platforms}"
+
+is_running()
+{
+	if [ -f "$PID_FILE" ]; then
+		pid="$(cat "$PID_FILE" 2>/dev/null)"
+		if [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; then
+			return 0
+		fi
+	fi
+	return 1
+}
+
+wait_for_file()
+{
+	path="$1"
+	timeout="$2"
+	while [ "$timeout" -gt 0 ]; do
+		[ -e "$path" ] && return 0
+		sleep 1
+		timeout=$((timeout - 1))
+	done
+	return 1
+}
+
+start()
+{
+	if is_running; then
+		echo "$APP_NAME already running"
+		return 0
+	fi
+
+	if [ ! -f "$MAIN_FILE" ]; then
+		echo "$MAIN_FILE missing"
+		return 1
+	fi
+
+	if [ ! -x "$PYTHON_BIN" ]; then
+		echo "$PYTHON_BIN missing"
+		return 1
+	fi
+
+	wait_for_file /dev/fb0 10 || {
+		echo "/dev/fb0 missing"
+		return 1
+	}
+
+	wait_for_file /dev/input/event0 5 || true
+	echo 0 > /sys/class/graphics/fbcon/cursor_blink 2>/dev/null || true
+
+	echo "starting $APP_NAME" > "$LOG_FILE"
+	(
+		cd "$APP_DIR" || exit 1
+		exec "$PYTHON_BIN" "$MAIN_FILE"
+	) >> "$LOG_FILE" 2>&1 &
+
+	echo "$!" > "$PID_FILE"
+	echo "$APP_NAME started"
+}
+
+stop()
+{
+	if ! is_running; then
+		rm -f "$PID_FILE"
+		echo "$APP_NAME not running"
+		return 0
+	fi
+
+	pid="$(cat "$PID_FILE" 2>/dev/null)"
+	echo "stopping $APP_NAME"
+	kill "$pid" 2>/dev/null || true
+
+	count=5
+	while [ "$count" -gt 0 ]; do
+		if ! kill -0 "$pid" 2>/dev/null; then
+			rm -f "$PID_FILE"
+			echo "$APP_NAME stopped"
+			return 0
+		fi
+		sleep 1
+		count=$((count - 1))
+	done
+
+	kill -9 "$pid" 2>/dev/null || true
+	rm -f "$PID_FILE"
+	echo "$APP_NAME killed"
+}
+
+case "$1" in
+	start)
+		start
+		;;
+	stop)
+		stop
+		;;
+	restart)
+		stop
+		start
+		;;
+	status)
+		if is_running; then
+			echo "$APP_NAME is running: $(cat "$PID_FILE")"
+		else
+			echo "$APP_NAME is stopped"
+			exit 1
+		fi
+		;;
+	*)
+		echo "Usage: $0 {start|stop|restart|status}"
+		exit 1
+		;;
+esac
+
+exit 0
