@@ -1,12 +1,11 @@
 # Lichee Zero V3s Multimedia Terminal
 
-这是一个基于 Lichee Pi Zero / Allwinner V3s 的嵌入式 Linux 多媒体终端工程。项目重点不在桌面应用本身，而在 V3s 平台从启动链路、内核裁剪、设备树适配、Buildroot 根文件系统到外设验证的完整移植过程。
+这是一个基于 Lichee Pi Zero / Allwinner V3s 的嵌入式 Linux 多媒体终端工程。
 
-应用层使用 PyQt 只是最终的人机界面实现；真正的工程核心是让板子能够稳定启动、驱动 SPI 屏、摄像头、音频、网络和多媒体工具链，并形成可复现的交付文件。
 
 ## 硬件与系统
 
-目标硬件：
+硬件：
 
 ```text
 Board: Lichee Pi Zero / Allwinner V3s
@@ -54,57 +53,18 @@ uboot/
     SD 卡启动使用的 U-Boot bootargs / bootcmd 记录。
 
 v3s_py_project/
-  应用层工程。负责多媒体终端界面、按键扫描、音乐/图片/视频/摄像头页面。
+  应用层工程。
 
 notes/
   移植和调试笔记。
 
-ui/
-  UI 修改计划和任务记录。
+
 ```
 
-仓库没有包含完整 Linux / U-Boot / Buildroot 源码树，也没有包含大体积音乐、视频素材和 SD 卡整卡镜像。这样做是为了让仓库保持可读、可维护，并避免把第三方源码和大媒体文件直接塞进 Git。
-
-## 启动链路
-
-SD 卡启动链路：
-
-```text
-BootROM
-  -> U-Boot SPL
-  -> U-Boot
-  -> FAT boot partition
-       |-- uImage
-       `-- sun8i-v3s-licheepi-zero.dtb
-  -> ext4 rootfs partition
-  -> /etc/init.d/S99v3s-ui
-  -> /root/v3s_py_project/main.py
-```
-
-当前 U-Boot 环境记录在：
-
-```text
-uboot/uboot_env.txt
-```
-
-典型 SD 启动参数：
-
-```text
-bootargs=console=tty0 console=ttyS0,115200 root=/dev/mmcblk0p2 rootwait rw loglevel=1 vt.global_cursor_default=0 fbcon=logo-count:1
-bootcmd=fatload mmc 0:1 0x41000000 uImage; fatload mmc 0:1 0x41C00000 sun8i-v3s-licheepi-zero.dtb; bootm 0x41000000 - 0x41C00000
-```
-
-在 U-Boot 中写入：
-
-```bash
-setenv bootargs 'console=tty0 console=ttyS0,115200 root=/dev/mmcblk0p2 rootwait rw loglevel=1 vt.global_cursor_default=0 fbcon=logo-count:1'
-setenv bootcmd 'fatload mmc 0:1 0x41000000 uImage; fatload mmc 0:1 0x41C00000 sun8i-v3s-licheepi-zero.dtb; bootm 0x41000000 - 0x41C00000'
-saveenv
-```
 
 ## 内核与显示框架
 
-当前 ILI9341 小屏采用的是 DRM tiny 框架，而不是传统 fbtft framebuffer 驱动。
+当前 ILI9341 小屏采用的是 DRM tiny 框架。
 
 关键配置：
 
@@ -165,23 +125,6 @@ CONFIG_LOGO=y
 ```dts
 spi-max-frequency = <8000000>;
 ```
-
-调试过程里测试过 3MHz、8MHz、12MHz：
-
-```text
-3MHz: 稳定，但全屏刷新能力弱。
-8MHz: 当前折中值，普通 UI 和演示播放相对可用。
-12MHz: 容易出现 SPI timeout，不适合作为稳定配置。
-```
-
-典型错误：
-
-```text
-spi_master spi0: spi0.0: timeout transferring ... bytes@...Hz
-ili9341 spi0.0: SPI transfer failed: -110
-```
-
-如果出现连续 SPI timeout，优先回退 `spi-max-frequency`，不要先怀疑应用层。
 
 ## Buildroot 根文件系统
 
@@ -338,87 +281,6 @@ QT_QPA_PLATFORM=linuxfb:fb=/dev/fb0
 ```
 
 视频播放通过 `ffmpeg -f fbdev /dev/fb0` 输出到 framebuffer。由于 V3s 内存只有 64 MiB，不建议直接播放高分辨率原始 MP4，应在 PC 端预转码为低分辨率、低帧率、低复杂度格式。
-
-## 常见问题
-
-### SD 启动后没有进入 UI
-
-检查应用工程是否存在：
-
-```sh
-ls -l /root/v3s_py_project/main.py
-ls -l /etc/init.d/S99v3s-ui
-```
-
-手动启动并看日志：
-
-```sh
-/etc/init.d/S99v3s-ui start
-cat /tmp/v3s-ui.log
-```
-
-### 串口一直刷 SPI timeout
-
-临时降低 console 输出：
-
-```sh
-dmesg -n 1
-```
-
-根因通常是 SPI 频率过高、屏幕通信不稳定、或者应用持续全屏刷新。
-
-### 播放视频 OOM
-
-典型日志：
-
-```text
-Out of memory: Killed process ... ffmpeg
-```
-
-原因通常是：
-
-```text
-64 MiB RAM
-PyQt 常驻
-ffmpeg 软件解码
-NFS/SD rootfs IO
-原始视频分辨率和码率过高
-```
-
-解决方向：
-
-```text
-PC 端预转码
-降低分辨率到 240x320
-降低帧率到 8~12fps
-优先无音频演示
-避免直接播放高码率 MP4
-```
-
-## 复现建议
-
-推荐复现顺序：
-
-```text
-1. 准备交叉工具链
-2. 恢复 Buildroot 配置并构建 rootfs
-3. 恢复 kernel.config 和设备树
-4. 编译 uImage / dtb
-5. 写入 SD 卡 boot 分区和 rootfs 分区
-6. 写入 U-Boot 环境变量
-7. 逐项验证 framebuffer、按键、音频、摄像头、视频
-8. 最后启动应用层 UI
-```
-
-不要一开始就调 UI。嵌入式图形问题通常应该按下面顺序定位：
-
-```text
-设备树
-  -> 驱动绑定
-  -> /dev 节点
-  -> 命令行工具验证
-  -> Python / Qt 封装
-```
 
 ## 备注
 
